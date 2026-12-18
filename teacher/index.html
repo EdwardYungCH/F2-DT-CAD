@@ -145,6 +145,10 @@ table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;white-s
 th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)}
 #log{max-height:165px;overflow:auto}#log p{padding:7px 10px;margin:6px 0;font-size:14px}
 .cad{--head:58px}
+dialog.showdemo{width:min(95vw,600px)}
+#guide .actions .btn{padding:5px 9px}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cloudStatus.pending,.authmsg{color:#a04d0a}.authmsg:empty{display:none}
 #cad{height:calc(100dvh - var(--head));min-height:572px;display:grid;grid-template-rows:auto 1fr 31px;background:white}
 #ribbon{display:flex;align-items:center;justify-content:space-between;padding:9px 18px;gap:15px;border-bottom:1px solid #cedbe8;box-shadow:0 1px 6px #14387009;z-index:1}
 .tools{gap:5px}.undo{gap:3px}
@@ -216,7 +220,7 @@ th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)
  .heroCopy{padding-left:35px}
 }
 @media(max-width:1080px){
- #state,.num{display:none}
+ #state,.num{display:none}#state:has(.cloudStatus){display:flex}
  .navbtn{padding:0 7px}.tool small{display:none}.tool{flex-direction:column;font-size:13px;gap:2px;padding:5px 11px}
  .hero p{font-size:14px}.mIcon{width:36px;height:36px}.mission p{font-size:13px}
  .mission h3{font-size:16px}.missions{gap:9px}.workbench{grid-template-columns:176px 1fr 263px}
@@ -266,6 +270,8 @@ th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)
  #tree .props h4{margin:0;font-size:13px}.props .choices{margin:0;display:flex;gap:4px}.choose{padding:5px}
  .props form{display:flex;align-items:flex-end;gap:9px}.props input{width:102px;padding:5px}
  .status{padding:0 6px;font-size:10px}#canvas-tip{font-size:10px;white-space:normal;width:55%;text-align:center}
+ #zooms{bottom:68px;right:4px}
+ #state:has(.cloudStatus){position:absolute;top:36px;right:12px;font-size:10px}
  #viewbar{top:10px}.view{padding:5px 8px;font-size:12px}.plan .modalbody{padding:8px}
 }
 @media print{

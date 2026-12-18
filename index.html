@@ -145,6 +145,10 @@ table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;white-s
 th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)}
 #log{max-height:165px;overflow:auto}#log p{padding:7px 10px;margin:6px 0;font-size:14px}
 .cad{--head:58px}
+dialog.showdemo{width:min(95vw,600px)}
+#guide .actions .btn{padding:5px 9px}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cloudStatus.pending,.authmsg{color:#a04d0a}.authmsg:empty{display:none}
 #cad{height:calc(100dvh - var(--head));min-height:572px;display:grid;grid-template-rows:auto 1fr 31px;background:white}
 #ribbon{display:flex;align-items:center;justify-content:space-between;padding:9px 18px;gap:15px;border-bottom:1px solid #cedbe8;box-shadow:0 1px 6px #14387009;z-index:1}
 .tools{gap:5px}.undo{gap:3px}
@@ -216,7 +220,7 @@ th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)
  .heroCopy{padding-left:35px}
 }
 @media(max-width:1080px){
- #state,.num{display:none}
+ #state,.num{display:none}#state:has(.cloudStatus){display:flex}
  .navbtn{padding:0 7px}.tool small{display:none}.tool{flex-direction:column;font-size:13px;gap:2px;padding:5px 11px}
  .hero p{font-size:14px}.mIcon{width:36px;height:36px}.mission p{font-size:13px}
  .mission h3{font-size:16px}.missions{gap:9px}.workbench{grid-template-columns:176px 1fr 263px}
@@ -266,6 +270,8 @@ th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)
  #tree .props h4{margin:0;font-size:13px}.props .choices{margin:0;display:flex;gap:4px}.choose{padding:5px}
  .props form{display:flex;align-items:flex-end;gap:9px}.props input{width:102px;padding:5px}
  .status{padding:0 6px;font-size:10px}#canvas-tip{font-size:10px;white-space:normal;width:55%;text-align:center}
+ #zooms{bottom:68px;right:4px}
+ #state:has(.cloudStatus){position:absolute;top:36px;right:12px;font-size:10px}
  #viewbar{top:10px}.view{padding:5px 8px;font-size:12px}.plan .modalbody{padding:8px}
 }
 @media print{
@@ -361,6 +367,7 @@ const noteErrors=s=>Object.entries(s.errors.reduce((m,v)=>{m[v]=(m[v]||0)+1;retu
 // ==== home ====
 function boot(){
  app.innerHTML='<header class="top">'+brand()+'<b>中二設計與科技</b></header><main class="wrap content"><div class="eyebrow">課程首頁　／　3D 產品設計</div><h1>華為 Mate 50 教學工作室</h1><p>全程使用瀏覽器。上課時把第一堂連結派給學生。</p><section class="paper"><div class="sectionhead"><div><div class="eyebrow">第 1 堂　／　80 分鐘</div><h2>從藍圖到立體</h2></div><a class="btn primary" href="./lesson1/">進入學生平台 '+icon('ArrowRight')+'</a></div><p>設計觀察 10 分鐘　／　讀圖小測 10 分鐘　／　引導建模 45 分鐘　／　獨立挑戰與交功課 15 分鐘</p><p>小測 10 分、引導建模 15 分、獨立挑戰 5 分。可先用訪客模式試畫，下載成績報告前才需要填學生資料。</p><div class="actions"><a class="btn" href="./Mate50-DT-Blueprint.pdf">'+icon('BookOpen')+'三堂教學藍圖</a><a class="btn" href="./teacher/">'+icon('ClipboardList')+'教師批改</a></div></section><section class="paper"><h2>課堂提示</h2><p>先示範從原點拖出矩形，然後選水平邊和垂直邊標註尺寸。畫圓角時，請學生找出連接前後面的四條短邊。可以用圖上的編號或選邊清單操作。</p><p>學生交回 HTML 報告，另存 JSON 進度檔方便續做。共用電腦下課前請選「換人使用」。教師頁可批量讀取報告並匯出 CSV。</p><p class="sub">建議使用電腦版 Chrome 或 Edge，配合滑鼠。圖 02 和圖 03 供後續課堂參考。</p></section></main>'
+ app.querySelector('main').insertAdjacentHTML('beforeend','<section class="paper"><h2>Google Drive 雲端版</h2><p>此 GitHub Pages 入口只在本機儲存。需要學生自訂密碼、跨電腦續做及直接交功課到老師的 Drive，請先在私人試算表部署 Apps Script，再派發雲端學生連結。</p><a href="https://github.com/EdwardYungCH/F2-DT-CAD/tree/main/apps-script" class="link">查看一次性設定及測試步驟 '+icon('ArrowUpRight')+'</a></section>')
 }
 
 boot();

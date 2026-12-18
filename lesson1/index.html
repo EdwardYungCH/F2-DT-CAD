@@ -145,6 +145,10 @@ table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;white-s
 th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)}
 #log{max-height:165px;overflow:auto}#log p{padding:7px 10px;margin:6px 0;font-size:14px}
 .cad{--head:58px}
+dialog.showdemo{width:min(95vw,600px)}
+#guide .actions .btn{padding:5px 9px}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cloudStatus.pending,.authmsg{color:#a04d0a}.authmsg:empty{display:none}
 #cad{height:calc(100dvh - var(--head));min-height:572px;display:grid;grid-template-rows:auto 1fr 31px;background:white}
 #ribbon{display:flex;align-items:center;justify-content:space-between;padding:9px 18px;gap:15px;border-bottom:1px solid #cedbe8;box-shadow:0 1px 6px #14387009;z-index:1}
 .tools{gap:5px}.undo{gap:3px}
@@ -216,7 +220,7 @@ th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)
  .heroCopy{padding-left:35px}
 }
 @media(max-width:1080px){
- #state,.num{display:none}
+ #state,.num{display:none}#state:has(.cloudStatus){display:flex}
  .navbtn{padding:0 7px}.tool small{display:none}.tool{flex-direction:column;font-size:13px;gap:2px;padding:5px 11px}
  .hero p{font-size:14px}.mIcon{width:36px;height:36px}.mission p{font-size:13px}
  .mission h3{font-size:16px}.missions{gap:9px}.workbench{grid-template-columns:176px 1fr 263px}
@@ -266,6 +270,8 @@ th{background:#eaf1fd}th,td{padding:9px 15px;border-bottom:1px solid var(--line)
  #tree .props h4{margin:0;font-size:13px}.props .choices{margin:0;display:flex;gap:4px}.choose{padding:5px}
  .props form{display:flex;align-items:flex-end;gap:9px}.props input{width:102px;padding:5px}
  .status{padding:0 6px;font-size:10px}#canvas-tip{font-size:10px;white-space:normal;width:55%;text-align:center}
+ #zooms{bottom:68px;right:4px}
+ #state:has(.cloudStatus){position:absolute;top:36px;right:12px;font-size:10px}
  #viewbar{top:10px}.view{padding:5px 8px;font-size:12px}.plan .modalbody{padding:8px}
 }
 @media print{
@@ -646,7 +652,7 @@ function setGuide(){
  $('#guide').innerHTML='<div class="guidehead"><div class="row"><b class="eyebrow">'+(isG?'引導建模':'獨立挑戰')+'</b><b class="points">'+(viewChecks?pts+' / '+max+' 分':'共 5 分')+'</b></div>'+(viewChecks?'<div class="bar"><i style="width:'+100*pts/max+'%"></i></div>':'')+
  '<h2>'+title+'</h2><p>'+how+'</p>'+
  (feedback?'<div role="status" class="feedback '+feedback[0]+'">'+icon(feedback[0]==='warn'?'CircleAlert':feedback[0]==='hint'?'Lightbulb':'Check',17)+'<span>'+esc(feedback[1])+'</span></div>':'')+
- '<div class="actions">'+(isG&&i<8?btn('hint','提示','Lightbulb','btn small'):'')+btn('check',isG?'檢查步驟':'檢查作品','CheckCheck','btn small'+(!isG&&!checkVisible?' primary':''))+'</div></div>'+
+ '<div class="actions">'+(isG&&i<8?btn('demo','示範','Play','btn small')+btn('hint','提示','Lightbulb','btn small'):'')+btn('check',isG?'檢查':'檢查作品','CheckCheck','btn small'+(!isG&&!checkVisible?' primary':''))+'</div></div>'+
  (viewChecks?'<div class="checklist">'+(isG?tasks:testTasks).map((v,k)=>'<div class="tick '+((isG?r.g:r.t)[k]?'ok':isG&&i===k?'now':'')+'">'+icon((isG?r.g:r.t)[k]?'CircleCheck':isG&&i===k?'CircleDot':'CircleDashed',16)+'<span>'+v+'</span></div>').join('')+'</div>':'<div class="checklist"><b>挑戰規則</b><p>兩個模型分開儲存。請自己決定尺寸和操作次序。每項要求 1 分，可自行修改後再檢查。</p></div>')+
  '<div class="footactions">'+(complete&&(isG||checkVisible)?lineBtn('go:'+(isG?'test':'report'),isG?'進入獨立挑戰':'查看成績報告'):'')+btn('reset','重新開始這部分','RotateCcw','link small')+'</div>';
 }
@@ -827,7 +833,8 @@ function paint(){
     let a=pr(A,B,Z),b=pr(A,B,-Z);
     if(pose.v==='right')dimension(ctx,a,b,22,''+T,'tool:boss');
     else {
-     let [x,y]=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if(part.r&&part.edges.includes(2)){a=pr(A,B-part.r,Z);b=pr(A,B-part.r,-Z)}
+    let [x,y]=[(a[0]+b[0])/2,(a[1]+b[1])/2];
      path(ctx,[a,b,[x+20,y+15],[x+26,y+15]],null,'#2365c2',1.25);
      point(ctx,x+42,y+15,''+T);pick.push({x:x+42,y:y+15,id:'tool:boss',rad:19,ht:15})
     }
@@ -908,6 +915,7 @@ function cadEvents(el){
  el.onwheel=e=>{e.preventDefault();pose.z=clamp(pose.z*Math.exp(-e.deltaY*.0012),.3,4);paint()}; 
 }
 function cadAction(a,v){
+ if(a==='demo')demonstration();
  if(a==='tool')tool(v);
  if(a==='plane')choosePlane(v);
  if(a==='axis')chooseSide(v);
@@ -932,12 +940,209 @@ document.addEventListener('keydown',e=>{
 });
 
 
+// ==== demo ====
+function demonstration(){
+ const s=dim?(dim==='w'?3:4):op==='boss'?6:op==='fillet'?7:op==='rect'?2:Math.min(nextStep(),7);
+ const name=['前基準面','建立草圖','中心矩形','智慧型尺寸','智慧型尺寸','離開草圖','伸長填料','圓角'][s];
+ const cues=[
+ ['觀察三個互相垂直的基準面。','按藍色的「前基準面」。','藍色面已選取，接着可以建立草圖。'],
+ ['選好基準面，再按「建立草圖」。','基準面會自動轉正。','紅點是草圖原點。'],
+ ['選「中心矩形」，將游標移到紅點。','在紅點按下滑鼠，往右上方拖。','放開滑鼠。暫時不用畫得很準。'],
+ ['選「智慧型尺寸」，點矩形的水平邊。','在「闊度」輸入 76。','按 Enter 或「確定」，鎖定闊度。'],
+ ['點矩形的垂直邊。','在「高度」輸入 162。','按 Enter 或「確定」，鎖定高度。'],
+ ['確認闊度與高度均已經標註。','按「離開草圖」。','輪廓保留，準備伸長。'],
+ ['按「伸長填料」，轉到立體預覽。','深度輸入 8 mm。留意側面厚度的變化。','按「確定」建立實體。'],
+ ['選「圓角」。依次點選四條短邊。','四條邊都要選，半徑輸入 10 mm。','按「確定」。從正面看，四角都已修圓。']
+ ][s];
+ modal('操作示範　·　'+tasks[s],'<canvas id="demoC" width="1040" height="600" style="width:100%;display:block;border-radius:10px;background:#f4f8ff"></canvas><div class="bar" style="margin:15px 0"><i id="demoBar"></i></div><p id="demotext" style="min-height:3.8em"></p><div class="actions">'+btn('replay','重播','RotateCcw')+btn('close','自己試試','MousePointer2','btn primary')+'</div>','showdemo');
+ const el=$('#demoC'),ctx=el.getContext('2d'),bar=$('#demoBar'),caption=$('#demotext');
+ ctx.scale(2,2);
+ const total=s===7?9500:6800;
+ let t0=performance.now(),raf;
+ const play=now=>{
+  if(!dlg.open||!el.isConnected)return;
+  const t=clamp((now-t0)/total,0,1),at=t<(s===7?.58:.42)?0:t<.77?1:2;
+  const ease=(start,end)=>.5-.5*cos(pi*clamp((t-start)/(end-start),0,1));
+  ctx.clearRect(0,0,520,300);bar.style.width=100*t+'%';caption.textContent=cues[at];
+  rectRound(ctx,0,0,149,300,0,'#e5efff');
+  const pressed=t>.17&&s!==0||t>.42;
+  rectRound(ctx,14,20,121,37,6,pressed?'#215add':'#fff','#6593d3',1);
+  textAt(ctx,74,39,name,pressed?'white':'#2056b7',15);
+  const on=at===2,pt=[331,155],field=[74,121],confirm=[73,174];
+  let route=[[0,196,72],[.17,74,39]],clicks=[.17],val='',label='';
+  if(s===0||s===1&&t<.35){
+   const pr=project(-.55,-.35,0,1.22,...pt);
+   for(const [n,col,v] of [['上','#65baaa44',[[-75,0,-61],[-75,0,61],[75,0,61],[75,0,-61]]],['右','#e88e2244',[[0,-77,-61],[0,77,-61],[0,77,61],[0,-77,61]]],['前',s===1||pressed?'#507bed55':'#6392ed22',[[-65,-77,0],[65,-77,0],[65,77,0],[-65,77,0]]]]){
+    path(ctx,v.map(z=>pr(...z)),col,n==='前'?'#2459e8':'#448695',1.4)
+   }
+   point(ctx,385,67,'前基準面','#265cd8','#fff');
+   if(!s){route=[[0,171,214],[.42,385,67]];clicks=[.42]}
+  }else if(s<6||s===6&&t<.22){
+   grid(ctx,520,300,{cx:331,cy:155},18);
+   rectRound(ctx,0,65,149,235,0,'#e5efff');
+   const u=s===2?ease(.42,.76):1;
+   const a=(s===2||s===3&&t<.6?73:50)*u,b=(s<4||s===4&&t<.6?84:106)*u;
+   let [x,y]=pt;
+   if(s>1&&u>0){
+    rectRound(ctx,x-a,y-b,a*2,b*2,0,'#d6e5ff8c',s>=5?'#15355c':'#2562dc',2);
+    if(s===3&&t>.38&&!on)path(ctx,[[x-a,y-b],[x+a,y-b]],null,'#ce620e',3);
+    if(s===4&&t>.38&&!on)path(ctx,[[x+a,y-b],[x+a,y+b]],null,'#ce620e',3);
+    if(s>=4||s===3&&t>.59)dimension(ctx,[x-a,y-b],[x+a,y-b],-20,'76');
+    if(s>=5||s===4&&t>.59)dimension(ctx,[x-a,y-b],[x-a,y+b],27,'162');
+   }
+   dot(ctx,x,y,4.5,'#d23a49','#fff',1);
+   if(s===2){route.push([.42,x,y],[.76,x+73,y-84],[1,x+93,y-85]);clicks.push(.42,.76)}
+   if(s===3||s===4){
+    route.push([.38,s===3?x:x+a,s===3?y-b:y],[.56,...field],[.77,...confirm]);clicks.push(.38,.56,.77);
+    if(t>.38){val=s===3?t<.59?'約 111':'76':t<.59?'約 128':'162';label=s===3?'闊度':'高度'}
+   }
+   if(s===5){route=[[0,x+12,185],[.44,74,39]];clicks=[.44];if(t>.44)point(ctx,76,104,'完成草圖','#dbf5e7','#067961')}
+  }else{
+   const pr=project(-.62,-.45,-.24,1.33,...pt),radius=s===7&&on?10:0;
+   shell(ctx,pr,{w:76,h:162,t:s===6&&t<.6?18:8,r:radius,edges:[0,1,2,3]},false,s===6&&!on);
+   if(s===7){
+    corners(76,162).forEach(([x,y],i)=>{
+     let [xx,yy]=pr(x,y,0),time=.26+i*.105;
+     if(t>=.17&&!on){dot(ctx,xx,yy,11,t>=time?'#008262':'#bd5706','#fff',1.5);textAt(ctx,xx,yy,i+1,'white',12)}
+     route.push([time,xx,yy]);clicks.push(time)
+    });
+    if(t>.57){val=t>.68?'10':'5';label='半徑 R'}
+   }else{label='深度';val=t>.59?'8':'18'}
+   route.push([s===7?.67:.55,...field],[.77,...confirm]);clicks.push(.77)
+  }
+  if(label){
+   textAt(ctx,19,91,label+'  (mm)','#1e3d72',14,650,'left');rectRound(ctx,14,103,121,35,5,'white','#6092e4',1);
+   textAt(ctx,74,121,val);rectRound(ctx,14,157,121,34,5,on?'#03836d':'#235bd6');textAt(ctx,74,174,on?'已確定':'確定','white',14)
+  }
+  let [start,x,y]=route[0];
+  for(const [time,u,v] of route.slice(1)){const f=ease(start,time);x+=(u-x)*f;y+=(v-y)*f;start=time}
+  for(const q of clicks)if(t>=q&&t<q+.07)dot(ctx,x,y,4+200*(t-q),'#ffbb4433','#db7616',1.6);
+  ctx.save();ctx.translate(x,y);path(ctx,[[0,0],[2,22],[8,16],[13,26],[18,24],[13,14],[21,14],[0,0]],'#112541','#fff',1.3);ctx.restore();
+  if(t<1)raf=requestAnimationFrame(play)
+ };
+ $('[data-act="replay"]').onclick=()=>{cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(play)};
+ raf=requestAnimationFrame(play)
+}
+
+
+// ==== cloud ====
+// In the Apps Script HTML service only. Offline and Pages never collect a password.
+const hosted=!!window.google?.script?.run&&location.hostname.endsWith('.googleusercontent.com')&&!!window.DT_INSTANCE;
+let cloudSession=null,cloudStatus='未登入',cloudDirty=false,cloudBusy=false,cloudDelay,cloudRedo=false,cloudStop=false;
+const cloudBadge=()=>hosted?'<span class="cloudStatus" aria-live="polite">'+esc(cloudStatus)+'</span>':'';
+function paintCloud(){
+ if(!hosted)return;
+ $$('.cloudStatus').forEach(e=>{e.textContent=cloudStatus;e.classList.toggle('pending',cloudDirty)});
+ if($('#state'))$('#state').innerHTML=cloudBadge();
+ $$('[data-act="submitDrive"],[data-act="sync"]').forEach(b=>b.disabled=cloudBusy||!cloudSession||cloudStop);
+}
+function rpc(method,...args){
+ return new Promise((resolve,reject)=>{
+  const runner=window.google.script.run.withSuccessHandler(resolve).withFailureHandler(()=>reject(Error('連線失敗，請稍後重試。')));
+  if(method==='access')runner.cadAccess(...args);
+  else if(method==='store')runner.cadWrite(...args);
+  else runner.cadLogout(...args)
+ })
+}
+async function derive(pw,id){
+ const e=new TextEncoder();
+ const m=await crypto.subtle.importKey('raw',e.encode(pw.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+ const v=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('DT-1:'+window.DT_INSTANCE+':'+id),iterations:600000},m,256);
+ return Array.from(new Uint8Array(v),b=>b.toString(16).padStart(2,'0')).join('')
+}
+function cloudLogin(type='signin'){
+ const first=type!=='signin',reg=type==='signup';
+ const input=(k,title,placeholder='',attr='')=>'<label>'+title+'<input required name="'+k+'" placeholder="'+placeholder+'" '+attr+'></label>';
+ modal(first?reg?'首次登記':'重設密碼':'登入課堂','<p>毋須 Google 帳戶。'+(first?'請使用本課專用密碼，不要沿用其他帳戶的密碼。':'以班別、學號和自己的密碼繼續，作品存入老師的 Google Drive。')+'</p><form id="access" autocomplete="off" class="fields"><div class="fields2">'+input('cls','班別','2A','maxlength="8" pattern="[a-zA-Z0-9]{1,8}"')+input('num','學號','01','inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}"')+'</div>'+
+ (reg?input('name','姓名','課堂用名','maxlength="32"'):'')+(first?input('code',reg?'老師公布的班別登記碼':'老師給你的重設碼','','maxlength="24"'):'')+
+ input('pw',first?'自訂密碼（最少 8 個字元）':'密碼','','type="password" minlength="8" maxlength="96" autocomplete="off"')+
+ (first?input('twice','再次輸入密碼','','type="password" minlength="8" maxlength="96" autocomplete="off"'):'')+
+ '<div class="authmsg" role="alert"></div><button type="submit" class="btn primary">'+(reg?'登記並開始':first?'更新密碼並登入':'登入繼續')+'</button></form><div class="row">'+
+ (first?btn('auth:signin','返回登入','','link'):btn('auth:signup','首次登記','UserRoundPlus','link')+btn('auth:reset','忘記密碼','','link'))+'</div>');
+ const form=$('#access');
+ form.onsubmit=async e=>{
+  e.preventDefault();const f=new FormData(form),cls=f.get('cls').trim().toUpperCase(),num=Number(f.get('num')),id=cls+'-'+num;
+  const msg=form.querySelector('.authmsg'),button=form.querySelector('button');
+  if(!num||num>99){msg.textContent='學號應為 1 至 99。';return}
+  if(reg&&!f.get('name').trim()){msg.textContent='請填姓名。';return}
+  if(first&&f.get('pw')!==f.get('twice')){msg.textContent='兩次密碼不相同。';return}
+  if(f.get('pw').trim().length<8){msg.textContent='密碼最少要有 8 個字元。';return}
+  button.disabled=true;msg.textContent='正在核對資料…';
+  try{
+   const proof=await derive(f.get('pw'),id);
+   form.querySelectorAll('[type=password]').forEach(el=>el.value='');
+   if(!dlg.open||!form.isConnected)return;
+   const result=await rpc('access',{type,cls,num,name:reg?f.get('name').trim():'',code:first?f.get('code').trim():'',proof});
+   if(!dlg.open||!form.isConnected)return;
+   if(!result?.ok){msg.textContent=result?.error||'未能登入，請稍後再試。';return}
+   S=result.data?cleanRecord(JSON.parse(result.data)):newRecord();
+   S.who=result.who;cloudSession={id,token:result.token,rev:result.rev};cloudStop=false;
+   cloudStatus='已連接';cloudDirty=false;cloudBusy=false;cloudRedo=false;
+   go(S.page);toast(result.data?'已讀取雲端進度。':'已登入，現在可以開始。')
+  }catch{msg.textContent='暫時未能登入。請使用新版 Chrome 或 Edge，檢查網絡後再試。'}
+  finally{button.disabled=false}
+ }
+}
+function cloudChange(){
+ if(!hosted||!cloudSession||cloudStop)return;
+ cloudDirty=true;cloudStatus='等待同步';paintCloud();clearTimeout(cloudDelay);
+ cloudDelay=setTimeout(()=>syncNow(false),7000+Math.random()*3500)
+}
+async function syncNow(submit=false){
+ if(!hosted||!cloudSession||cloudStop)return;
+ if(cloudBusy){cloudRedo=true;return}
+ clearTimeout(cloudDelay);cloudBusy=true;cloudDirty=false;cloudStatus=submit?'正在交功課':'正在儲存';paintCloud();
+ let current=cloudSession;
+ try{
+  const res=await rpc('store',current,JSON.stringify(S),submit);
+  if(current!==cloudSession)return;
+  if(!res?.ok){
+   cloudDirty=true;cloudStatus=res?.invalid?'請重新登入':'未同步';cloudStop=!!res?.invalid;
+   toast((res?.error||'儲存失敗。')+'請先下載進度檔。');return
+  }
+  current.rev=res.rev;
+  cloudStatus=cloudDirty?'等待同步':submit?'已交功課':'已存雲端';
+  if(submit){
+   toast('老師已收到報告。伺服器重算得分 '+res.total+' / 30。');
+   if($('#sent'))$('#sent').textContent='已交功課，'+fmtTime(res.at)+'　'+res.total+' / 30 分。之後如有修改，請重新提交。'
+  }
+ }catch{cloudDirty=true;cloudStatus='未同步';toast('未能確認雲端儲存。請下載進度檔作備份。')}
+ finally{
+  cloudBusy=false;paintCloud();
+  if(cloudRedo&&!cloudStop){cloudRedo=false;syncNow(false)}
+ }
+}
+function accountCloud(){
+ if(!cloudSession)return cloudLogin();
+ modal('我的課堂','<h3>'+esc(whoText(S))+'</h3><p>'+cloudBadge()+'</p><p>登入後會自動儲存已確定的步驟。「交功課」會另存報告和已建立的立體模型。這部電腦不保留雲端登入。</p><div class="filebuttons">'+btn('sync','立即儲存','Save','btn primary')+btn('backup','另存進度檔','Download')+btn('go:report','前往交功課','FileText')+btn('signout','登出並換人','Users')+'</div>');paintCloud()
+}
+function signout(){
+ if(cloudBusy)return toast('仍在同步，請稍候。');
+ if(cloudDirty&&!confirm('仍有未同步的進度。建議取消並先另存進度檔。仍要登出嗎？'))return;
+ if(cloudSession)rpc('exit',cloudSession).catch(()=>{});
+ clearTimeout(cloudDelay);cloudSession=null;cloudStatus='未登入';cloudDirty=cloudStop=cloudRedo=false;S=newRecord();qIndex=lessonSlide=0;undo=redo=[];p=null;
+ go('start');cloudLogin()
+}
+function cloudAction(a,v){
+ if(!hosted)return false;
+ if(a==='auth'){cloudLogin(v);return true}
+ if(a==='signout'||a==='erase'||a==='clearall'){signout();return true}
+ if(!cloudSession&&a!=='plan'&&a!=='pdf'&&a!=='enlarge'){cloudLogin();return true}
+ if(a==='identity'||a==='files'){accountCloud();return true}
+ if(a==='submitDrive'){syncNow(true);return true}
+ if(a==='sync'){syncNow(false);return true}
+ return false
+}
+window.addEventListener('beforeunload',e=>{if(hosted&&(cloudDirty||cloudBusy)){e.preventDefault();e.returnValue=''}});
+
+
 // ==== course ====
 const storageKey='DTStudio-M50-L01-v1';
 let S=newRecord(),saved=true,qIndex=0,lessonSlide=0,planN=0;
 const steps=[['learn','設計觀察','10 分鐘','Aperture','從鏡頭排列認識產品設計'],['quiz','讀圖小測','10 分鐘','PencilRuler','學會閱讀視圖及尺寸標記'],['guide','引導建模','45 分鐘','Box','跟着提示完成八個步驟'],['test','獨立挑戰','15 分鐘','Flag','按圖重做機身並提交報告']];
 function save(){
  S.time=Date.now();
+ if(hosted){cloudChange();updateHeader();return}
  try{localStorage.setItem(storageKey,JSON.stringify(S));saved=true}catch{saved=false}
  updateHeader()
 }
@@ -945,6 +1150,7 @@ function updateHeader(){
  if($('#identity'))$('#identity').innerHTML=icon('UserRound',16)+esc(whoText(S))+icon('ChevronDown',14);
  if($('#state'))$('#state').innerHTML=icon(saved?'CheckCheck':'TriangleAlert',15)+(saved?'已存本機':'請下載進度');
  if($('#score'))$('#score').textContent=grade(S).total+' / 30'
+ if(hosted)paintCloud()
 }
 function header(){
  return '<header class="top">'+brand('go:start')+'<nav>'+steps.concat([['report','成績報告','','FileText']]).map(([k,n,t,ic],i)=>btn('go:'+k,'<span class="num">'+(i===4?icon(ic,15):'0'+(i+1))+'</span>'+n,'','navbtn '+(mode===k?'on':''))).join('')+'</nav><div class="userops"><span id="state" title="同一瀏覽器自動儲存"></span>'+btn('files','','Save','iconbtn','title="進度檔案" aria-label="進度檔案"')+btn('identity','','','person','id="identity" aria-label="學生資料"')+'</div></header>'
@@ -1010,6 +1216,13 @@ function report(){
  const r=grade(S);
  app.innerHTML=header()+'<main class="wrap content"><div class="sectionhead"><div><div class="eyebrow">第 1 堂　／　學習成果</div><h1>機身設計成績報告</h1><div class="row">'+btn('identity',esc(whoText(S)),'UserRound','link')+'</div></div><div class="grade"><strong>'+r.total+'</strong> / 30 分</div></div>'+
  '<div class="actions">'+btn('download','下載成績報告','Download','btn primary')+btn('backup','下載進度檔','Save')+(S.guide.t?btn('export:guide','引導模型 STL','Box'):'')+(S.test.t?btn('export:test','挑戰模型 STL','Box'):'')+'</div><p class="sub">把下載的 HTML 報告交給老師。'+(r.total<30?'未完成也可先交。':'')+'可另存 JSON 進度檔，下堂繼續使用。STL 以 mm 建模。</p>'+rubric(S)+'<div class="paper"><h3>學習反思</h3><p>哪個步驟最容易出錯？你怎樣利用圖則修正？</p><textarea id="note" maxlength="300" placeholder="寫下你的發現（選填）">'+esc(S.note)+'</textarea><p class="sub">使用提示 '+S.help+' 次　·　錯誤記錄 '+S.errors.length+' 次　·　按最後正確結果計分，不扣提示分。</p></div><footer>'+btn('go:test','返回獨立挑戰','ArrowLeft','link')+btn('clearall','交功課後換人使用','Users','link')+'</footer></main>';
+ if(hosted){
+  const actions=$('[data-act="download"]').parentElement;
+  actions.insertAdjacentHTML('afterbegin',btn('submitDrive','交功課到老師的 Drive','Upload','btn primary'));
+  $('[data-act="download"]').className='btn';
+  actions.nextElementSibling.id='sent';actions.nextElementSibling.textContent='進度會自動儲存，交功課時請按上方按鈕。未完成也可交，重交會更新報告。';
+  $('[data-act="clearall"]').textContent='登出並換人';
+ }
  $('#note').oninput=e=>{S.note=e.target.value;save()}
 }
 function go(k){
@@ -1019,9 +1232,10 @@ function go(k){
  save();window.scrollTo(0,0)
 }
 function boot(){
- try{let v=localStorage.getItem(storageKey);if(v)S=cleanRecord(JSON.parse(v))}catch{saved=false}
+ if(!hosted)try{let v=localStorage.getItem(storageKey);if(v)S=cleanRecord(JSON.parse(v))}catch{saved=false}
  const last=S.page;
  listen((a,v,b)=>{
+  if(cloudAction(a,v))return;
   if(a==='go')return go(v);
   if(a==='begin')return S.who.name?go('learn'):student('learn');
   if(a==='identity')return student();
@@ -1033,7 +1247,7 @@ function boot(){
   if(a==='plan')return viewPlan(+v);
   if(a==='enlarge'){const big=$('#drawing').classList.toggle('big');b.innerHTML=icon(big?'ZoomOut':'ZoomIn')+(big?'全圖':'放大');return}
   if(a==='pdf')return download('Mate50-DT-Blueprint.pdf',Uint8Array.from(atob(pdf64),c=>c.charCodeAt(0)),'application/pdf');
-  if(a==='backup'){save();download(filename()+'_進度.json',JSON.stringify(S),'application/json');return}
+  if(a==='backup'){download(filename()+'_進度.json',JSON.stringify(S),'application/json');return}
   if(a==='load')return $('#fromFile').click();
   if(a==='download')return downloadReport();
   if(a==='export')return stl(S[v]);
@@ -1042,6 +1256,7 @@ function boot(){
   if(isCad())cadAction(a,v)
  });
  go(last);
+ if(hosted)cloudLogin();
  if(!saved)toast('瀏覽器未能自動儲存，請下載進度檔。')
 }
 

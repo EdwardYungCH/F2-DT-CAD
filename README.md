@@ -21,6 +21,10 @@
 
 學生按「成績報告」下載 HTML 交給老師，JSON 是進度備份。學生在共用電腦離開前應下載進度並清除本機記錄。教師使用 teacher/index.html 大批匯入報告、核對結果及匯出 CSV。不會將報告上傳至 GitHub。分數用於課堂形成性評估，建議抽查實際操作。
 
+## 老師的 Google Drive 雲端版
+
+學生毋須 Google 帳戶，可自訂密碼，從老師部署的 Apps Script 網頁入口登入和續做。自動儲存進度，提交後另存報告、模型及分數。GitHub Pages 入口只在本機儲存。請先閱讀[雲端版設定及測試](apps-script/README.md)。
+
 ## 資料及授權
 
 - [Mate 50 規格](https://consumer.huawei.com/kh/phones/mate50/specs/)。
