@@ -13,7 +13,8 @@ function onOpen(){
    .addItem('開放一班登記 90 分鐘','enroll_')
    .addItem('停止新登記','pause_')
    .addItem('為所選學生重設密碼','recover_')
-   .addItem('查看課堂連結','addresses_').addToUi()
+   .addItem('查看課堂連結','addresses_')
+   .addItem('設定學生入口','saveAddress_').addToUi()
 }
 function hex_(bytes){return bytes.map(function(n){return ('0'+(n&255).toString(16)).slice(-2)}).join('')}
 function nonce_(){return Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'')}
@@ -47,7 +48,17 @@ function setup_(){
 function addresses_(){
  const db=props_(),ui=SpreadsheetApp.getUi();
  if(!db.getProperty('ROOT'))return ui.alert('請先初始化。');
- ui.alert('學生入口（正式部署後才有網址）\n'+(ScriptApp.getService().getUrl()||'未部署')+'\n\n老師私人資料夾\n'+DriveApp.getFolderById(db.getProperty('ROOT')).getUrl())
+ ui.alert('學生入口\n'+(db.getProperty('LIVE_URL')||'請先在「DT 課堂」選「設定學生入口」，貼上正式部署的網址。')+'\n\n老師私人資料夾\n'+DriveApp.getFolderById(db.getProperty('ROOT')).getUrl())
+}
+function saveAddress_(){
+ const ui=SpreadsheetApp.getUi(),db=props_();
+ if(!db.getProperty('ROOT'))return ui.alert('請先初始化。');
+ const answer=ui.prompt('設定學生入口','請貼上 Apps Script「部署」→「管理部署作業」的網頁應用程式網址，結尾為 /exec。',ui.ButtonSet.OK_CANCEL);
+ if(answer.getSelectedButton()!==ui.Button.OK)return;
+ const url=answer.getResponseText().trim();
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(url))return ui.alert('網址格式不符，原有設定維持不變。請複製正式部署的 /exec 網址。');
+ db.setProperty('LIVE_URL',url);
+ addresses_()
 }
 function enroll_(){
  const ui=SpreadsheetApp.getUi();if(!props_().getProperty('APP'))return ui.alert('請先初始化。');
